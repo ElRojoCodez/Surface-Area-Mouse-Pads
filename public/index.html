@@ -39,14 +39,66 @@
       }
 
       .hero {
+        position: relative;
         background: linear-gradient(135deg, var(--accent), var(--violet));
         color: white;
         padding: 72px 24px 96px;
+        overflow: hidden;
+        isolation: isolate;
+      }
+
+      /* Cursor-reactive spotlight, layered over the hero gradient.
+         --mx / --my are set from JS on mousemove. */
+      .hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          520px circle at var(--mx, 70%) var(--my, 30%),
+          rgba(255, 255, 255, 0.22),
+          transparent 65%
+        );
+        opacity: 0.6;
+        transition: opacity 0.35s ease;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .hero.spot-active::before {
+        opacity: 1;
       }
 
       .hero-content {
+        position: relative;
+        z-index: 1;
         max-width: 900px;
         margin: 0 auto;
+      }
+
+      /* Ambient glow that trails the cursor across the page */
+      #cursor-glow {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(124, 58, 237, 0.16) 0%,
+          rgba(79, 70, 229, 0.08) 40%,
+          transparent 70%
+        );
+        filter: blur(18px);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 2;
+        transition: opacity 0.3s ease;
+      }
+
+      #cursor-glow.active {
+        opacity: 1;
+        transition: opacity 0.3s ease, transform 0.12s ease-out;
       }
 
       .eyebrow {
@@ -69,6 +121,8 @@
       }
 
       main {
+        position: relative;
+        z-index: 1;
         max-width: 1160px;
         margin: -34px auto 60px;
         padding: 0 20px;
@@ -102,15 +156,40 @@
       }
 
       .product-card {
+        position: relative;
         border: 1px solid var(--border);
         border-radius: 18px;
         overflow: hidden;
         background: var(--surface);
-        transition: transform 0.2s, box-shadow 0.2s;
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s;
+      }
+
+      /* Moving light highlight; --lx / --ly are set from JS while tilting */
+      .product-card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        background: radial-gradient(
+          260px circle at var(--lx, 50%) var(--ly, 50%),
+          rgba(255, 255, 255, 0.28),
+          rgba(124, 58, 237, 0.1) 40%,
+          transparent 70%
+        );
+      }
+
+      .product-card.is-tilting {
+        z-index: 1;
+        transition: transform 0.08s linear, box-shadow 0.25s;
+      }
+
+      .product-card.is-tilting::after {
+        opacity: 1;
       }
 
       .product-card:hover {
-        transform: translateY(-4px);
         box-shadow: 0 15px 40px rgba(15, 23, 42, 0.1);
       }
 
@@ -191,13 +270,37 @@
       }
 
       .btn {
+        position: relative;
+        overflow: hidden;
         border: 0;
         border-radius: 10px;
         padding: 10px 12px;
         cursor: pointer;
         font-weight: 700;
-        transition: background 0.2s;
+        /* --tx / --ty: magnetic nudge (JS). --s: press scale. One transform, no conflicts. */
+        transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(var(--s, 1));
+        transition: background 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
         font-size: 1rem;
+      }
+
+      .btn:active:not(:disabled) {
+        --s: 0.97;
+      }
+
+      /* Click ripple (span is created and removed by JS) */
+      .ripple {
+        position: absolute;
+        border-radius: 50%;
+        background: currentColor;
+        pointer-events: none;
+        transform: scale(0);
+        opacity: 0;
+        animation: ripple 0.55s ease-out forwards;
+      }
+
+      @keyframes ripple {
+        from { transform: scale(0); opacity: 0.35; }
+        to { transform: scale(1); opacity: 0; }
       }
 
       .btn-primary {
@@ -434,6 +537,52 @@
         transform: translateY(0);
       }
 
+      /* Page transitions: old view fades out, new view fades/slides in */
+      #page-content.page-leaving {
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: opacity 0.15s ease, transform 0.15s ease;
+        pointer-events: none;
+      }
+
+      #page-content.page-enter {
+        animation: pageIn 0.2s ease-out;
+      }
+
+      @keyframes pageIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #cursor-glow,
+        .ripple {
+          display: none;
+        }
+
+        .hero::before {
+          transition: none;
+        }
+
+        .product-card,
+        .product-card.is-tilting {
+          transform: none !important;
+          transition: box-shadow 0.25s;
+        }
+
+        .btn {
+          transform: none;
+          transition: background 0.2s;
+        }
+
+        #page-content.page-leaving,
+        #page-content.page-enter {
+          animation: none;
+          transition: none;
+          transform: none;
+        }
+      }
+
       @media (max-width: 700px) {
         .hero {
           padding: 56px 20px 80px;
@@ -476,6 +625,7 @@
     </header>
     <main id="page-content"></main>
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="cursor-glow" aria-hidden="true"></div>
 
     <script>
       // Configuration
@@ -803,6 +953,278 @@
           showToast('Checkout failed: ' + error.message);
         }
       }
+
+      /* =====================================================================
+         Interaction polish — visual only. Nothing below touches cart,
+         checkout/Stripe, localStorage, or product data. Pointer effects are
+         limited to real mouse input (pointerType === 'mouse'), so touch and
+         hybrid devices never get hover-only behavior, and everything is
+         disabled under prefers-reduced-motion.
+         ===================================================================== */
+
+      // 1) Page transitions: wrap the three render functions. Their bodies are
+      //    unchanged; the wrapper just fades the old view out, swaps, fades in.
+      (function setupPageTransitions() {
+        const container = document.getElementById('page-content');
+        const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const OUT_MS = 150;
+        const ENTER_CLEANUP_MS = 260;
+        let swapTimer = null;
+        let enterTimer = null;
+        let pendingJob = null;
+
+        function playEnter() {
+          clearTimeout(enterTimer);
+          container.classList.remove('page-enter');
+          void container.offsetWidth; // restart the animation if it was mid-flight
+          container.classList.add('page-enter');
+          enterTimer = setTimeout(() => container.classList.remove('page-enter'), ENTER_CLEANUP_MS);
+        }
+
+        function navigate(targetPage, render) {
+          // First paint: render immediately, just fade in.
+          if (!container.hasChildNodes()) {
+            render();
+            playEnter();
+            return;
+          }
+          if (motionQuery.matches) {
+            render();
+            return;
+          }
+          // A swap is already underway: latest request wins.
+          if (swapTimer) {
+            pendingJob = render;
+            return;
+          }
+          // Same-page refresh (quantity +/-, remove): swap instantly, no fade.
+          if (targetPage === currentPage) {
+            render();
+            return;
+          }
+
+          pendingJob = render;
+          container.classList.add('page-leaving');
+          swapTimer = setTimeout(() => {
+            swapTimer = null;
+            const job = pendingJob;
+            pendingJob = null;
+            try {
+              if (job) job();
+            } finally {
+              // Always restore visibility, even if a render throws.
+              container.classList.remove('page-leaving');
+              playEnter();
+            }
+          }, OUT_MS);
+        }
+
+        const originalHome = renderHomePage;
+        const originalProduct = renderProductPage;
+        const originalCart = renderCartPage;
+
+        renderHomePage = function (...args) {
+          navigate('home', () => originalHome(...args));
+        };
+        renderProductPage = function (...args) {
+          navigate('product', () => originalProduct(...args));
+        };
+        renderCartPage = function (...args) {
+          navigate('cart', () => originalCart(...args));
+        };
+      })();
+
+      // 2) Pointer effects: hero spotlight, ambient glow, card tilt, magnetic buttons.
+      (function setupPointerEffects() {
+        const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const glow = document.getElementById('cursor-glow');
+        const hero = document.querySelector('.hero');
+
+        const GLOW_RADIUS = 210; // half of the glow's 420px size
+        const TILT_MAX_DEG = 7;
+        const TILT_PERSPECTIVE = 900;
+        const MAGNET_RANGE = 40; // px outside the button where the pull starts
+        const MAGNET_MAX_PX = 6;
+        const MAGNET_SELECTOR = '.btn-primary:not(:disabled), .btn-secondary:not(:disabled)';
+
+        const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+        let latestEvent = null;
+        let frameId = 0;
+        let tiltCard = null;
+        let tiltBox = null;
+        let magnetized = new Map(); // button -> { x, y } current offset
+
+        function updateGlow(x, y) {
+          const transform = `translate3d(${x - GLOW_RADIUS}px, ${y - GLOW_RADIUS}px, 0)`;
+          if (!glow.classList.contains('active')) {
+            // First appearance: place it without easing so it doesn't fly in from a corner.
+            glow.style.transform = transform;
+            void glow.offsetWidth;
+            glow.classList.add('active');
+          } else {
+            glow.style.transform = transform;
+          }
+        }
+
+        function updateHero(x, y) {
+          const r = hero.getBoundingClientRect();
+          const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+          hero.classList.toggle('spot-active', inside);
+          if (inside) {
+            hero.style.setProperty('--mx', `${x - r.left}px`);
+            hero.style.setProperty('--my', `${y - r.top}px`);
+          }
+        }
+
+        function resetTilt() {
+          if (!tiltCard) return;
+          tiltCard.classList.remove('is-tilting');
+          tiltCard.style.transform = ''; // CSS transition eases it back to rest
+          tiltCard = null;
+          tiltBox = null;
+        }
+
+        function updateTilt(e) {
+          const card = e.target instanceof Element ? e.target.closest('.product-card') : null;
+          if (card !== tiltCard) {
+            resetTilt();
+            if (card) {
+              // Measure once on entry (before any tilt) in document coordinates, so the
+              // rotated card's own bounding box can't feed back into the calculation.
+              const r = card.getBoundingClientRect();
+              tiltBox = {
+                left: r.left + window.scrollX,
+                top: r.top + window.scrollY,
+                width: r.width,
+                height: r.height,
+              };
+              tiltCard = card;
+              card.classList.add('is-tilting');
+            }
+          }
+          if (!tiltCard || !tiltBox.width || !tiltBox.height) return;
+
+          const px = clamp((e.pageX - tiltBox.left) / tiltBox.width, 0, 1);
+          const py = clamp((e.pageY - tiltBox.top) / tiltBox.height, 0, 1);
+          const rotateX = (0.5 - py) * 2 * TILT_MAX_DEG;
+          const rotateY = (px - 0.5) * 2 * TILT_MAX_DEG;
+          tiltCard.style.transform =
+            `perspective(${TILT_PERSPECTIVE}px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+          tiltCard.style.setProperty('--lx', `${(px * 100).toFixed(1)}%`);
+          tiltCard.style.setProperty('--ly', `${(py * 100).toFixed(1)}%`);
+        }
+
+        function resetMagnet(btn) {
+          btn.style.removeProperty('--tx');
+          btn.style.removeProperty('--ty');
+        }
+
+        function updateMagnets(x, y) {
+          const next = new Map();
+          document.querySelectorAll(MAGNET_SELECTOR).forEach((btn) => {
+            const r = btn.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            // Subtract the current nudge so the button's own movement doesn't skew the maths.
+            const prev = magnetized.get(btn) || { x: 0, y: 0 };
+            const cx = r.left - prev.x + r.width / 2;
+            const cy = r.top - prev.y + r.height / 2;
+            const outX = Math.max(Math.abs(x - cx) - r.width / 2, 0);
+            const outY = Math.max(Math.abs(y - cy) - r.height / 2, 0);
+            if (Math.hypot(outX, outY) > MAGNET_RANGE) return;
+
+            const nx = clamp((x - cx) / (r.width / 2 + MAGNET_RANGE), -1, 1);
+            const ny = clamp((y - cy) / (r.height / 2 + MAGNET_RANGE), -1, 1);
+            const offset = { x: nx * MAGNET_MAX_PX, y: ny * MAGNET_MAX_PX };
+            btn.style.setProperty('--tx', `${offset.x.toFixed(2)}px`);
+            btn.style.setProperty('--ty', `${offset.y.toFixed(2)}px`);
+            next.set(btn, offset);
+          });
+          // Anything that was pulled last frame but is out of range now snaps back (CSS transition).
+          magnetized.forEach((_, btn) => {
+            if (!next.has(btn)) resetMagnet(btn);
+          });
+          magnetized = next;
+        }
+
+        function resetAll() {
+          latestEvent = null;
+          glow.classList.remove('active');
+          hero.classList.remove('spot-active');
+          resetTilt();
+          magnetized.forEach((_, btn) => resetMagnet(btn));
+          magnetized = new Map();
+        }
+
+        function frame() {
+          frameId = 0;
+          const e = latestEvent;
+          latestEvent = null;
+          if (!e) return;
+          updateGlow(e.clientX, e.clientY);
+          updateHero(e.clientX, e.clientY);
+          updateTilt(e);
+          updateMagnets(e.clientX, e.clientY);
+        }
+
+        document.addEventListener(
+          'pointermove',
+          (e) => {
+            if (e.pointerType !== 'mouse' || motionQuery.matches) return;
+            latestEvent = e;
+            if (!frameId) frameId = requestAnimationFrame(frame);
+          },
+          { passive: true }
+        );
+
+        // Cursor left the window (no element entered): settle everything.
+        document.addEventListener('pointerout', (e) => {
+          if (e.pointerType === 'mouse' && !e.relatedTarget) resetAll();
+        });
+        window.addEventListener('blur', resetAll);
+      })();
+
+      // 3) Click ripple on every .btn (press scale lives in CSS via :active).
+      (function setupRipple() {
+        const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        function spawn(btn, clientX, clientY, centered) {
+          const r = btn.getBoundingClientRect();
+          if (!r.width || !r.height) return; // button was already removed from the page
+          const size = Math.max(r.width, r.height) * 2;
+          const x = centered ? r.width / 2 : clientX - r.left;
+          const y = centered ? r.height / 2 : clientY - r.top;
+
+          const ripple = document.createElement('span');
+          ripple.className = 'ripple';
+          ripple.setAttribute('aria-hidden', 'true');
+          ripple.style.width = `${size}px`;
+          ripple.style.height = `${size}px`;
+          ripple.style.left = `${x - size / 2}px`;
+          ripple.style.top = `${y - size / 2}px`;
+          btn.appendChild(ripple);
+
+          const remove = () => ripple.remove();
+          ripple.addEventListener('animationend', remove, { once: true });
+          setTimeout(remove, 800); // fallback so a ripple can never linger
+        }
+
+        // Pointer press (mouse, touch, pen): ripple starts at the press point,
+        // before any click handler re-renders the page.
+        document.addEventListener('pointerdown', (e) => {
+          if (motionQuery.matches) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          const btn = e.target instanceof Element ? e.target.closest('.btn') : null;
+          if (btn && !btn.disabled) spawn(btn, e.clientX, e.clientY, false);
+        });
+
+        // Keyboard / assistive-tech activation (click with detail === 0): ripple from center.
+        document.addEventListener('click', (e) => {
+          if (e.detail !== 0 || motionQuery.matches) return;
+          const btn = e.target instanceof Element ? e.target.closest('.btn') : null;
+          if (btn && !btn.disabled) spawn(btn, 0, 0, true);
+        });
+      })();
 
       // Initialize
       loadCart();
