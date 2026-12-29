@@ -1,15 +1,24 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Payment Cancelled</title>
-  <style>
-    body { font-family: Arial; text-align: center; padding: 40px; }
-    h1 { color: #ef4444; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Checkout cancelled</title>
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format('woff2'); font-weight: 400 800; font-stretch: 62% 125%; font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100svh; padding: max(5vw, 20px); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 28px; background: #a9b0b5; color: #171b1e; font: 400 20px/1.45 Archivo, 'Helvetica Neue', Arial, sans-serif; }
+h1 { margin: 0; font-size: min(9vw, 120px); font-weight: 800; font-stretch: 125%; line-height: .94; letter-spacing: -.025em; }
+p { margin: 0; max-width: 30em; }
+a { display: inline-flex; align-items: center; min-height: 56px; padding: 0 28px; border-radius: 14px; background: #171b1e; color: #a9b0b5; font-weight: 700; text-decoration: none; }
+a:focus-visible { outline: 3px solid #171b1e; outline-offset: 3px; }
+</style>
 </head>
 <body>
-  <h1>❌ Payment cancelled</h1>
-  <p>Your order was not completed. Feel free to return anytime.</p>
-  <a href="/">← Back to shop</a>
+<h1>No rush.</h1>
+<p>You weren’t charged, and everything is still in your cart.</p>
+<a href="/#cart">Return to your cart</a>
 </body>
 </html>
