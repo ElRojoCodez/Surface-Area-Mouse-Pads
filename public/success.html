@@ -1,15 +1,25 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Order Successful</title>
-  <style>
-    body { font-family: Arial; text-align: center; padding: 40px; }
-    h1 { color: #4f46e5; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Order placed</title>
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format('woff2'); font-weight: 400 800; font-stretch: 62% 125%; font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100svh; padding: max(5vw, 20px); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 28px; background: #ff8f63; color: #0a2f39; font: 400 20px/1.45 Archivo, 'Helvetica Neue', Arial, sans-serif; }
+h1 { margin: 0; font-size: min(9vw, 120px); font-weight: 800; font-stretch: 125%; line-height: .94; letter-spacing: -.025em; }
+p { margin: 0; max-width: 30em; }
+a { display: inline-flex; align-items: center; min-height: 56px; padding: 0 28px; border-radius: 14px; background: #0a2f39; color: #ff8f63; font-weight: 700; text-decoration: none; }
+a:focus-visible { outline: 3px solid #0a2f39; outline-offset: 3px; }
+</style>
 </head>
 <body>
-  <h1>✅ Order placed successfully!</h1>
-  <p>Thank you for your purchase. You'll receive a confirmation email shortly.</p>
-  <a href="/">← Back to shop</a>
+<h1>It’s yours.<br>Clear the desk.</h1>
+<p>Your order is placed. You’ll receive a confirmation email shortly.</p>
+<a href="/">Back to the shop</a>
+<script>try { localStorage.removeItem('mousepad-cart'); } catch {}</script>
 </body>
 </html>

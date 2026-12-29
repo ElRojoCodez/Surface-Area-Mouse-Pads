@@ -1,1234 +1,247 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SurfaceArea Mousepads</title>
-    <script src="https://js.stripe.com/v3/"></script>
-    <style>
-      :root {
-        color-scheme: light;
-        --bg: #f7f7fb;
-        --surface: #ffffff;
-        --text: #111827;
-        --muted: #6b7280;
-        --accent: #4f46e5;
-        --accent-dark: #3730a3;
-        --accent-light: #ede9fe;
-        --violet: #7c3aed;
-        --border: #e5e7eb;
-        --danger: #ef4444;
-      }
-
-      * { box-sizing: border-box; }
-
-      a:focus-visible,
-      button:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-      }
-
-      html { scroll-behavior: smooth; }
-
-      body {
-        margin: 0;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-        color: var(--text);
-        background: var(--bg);
-        line-height: 1.5;
-      }
-
-      .hero {
-        position: relative;
-        background: linear-gradient(135deg, var(--accent), var(--violet));
-        color: white;
-        padding: 72px 24px 96px;
-        overflow: hidden;
-        isolation: isolate;
-      }
-
-      /* Cursor-reactive spotlight, layered over the hero gradient.
-         --mx / --my are set from JS on mousemove. */
-      .hero::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: radial-gradient(
-          520px circle at var(--mx, 70%) var(--my, 30%),
-          rgba(255, 255, 255, 0.22),
-          transparent 65%
-        );
-        opacity: 0.6;
-        transition: opacity 0.35s ease;
-        pointer-events: none;
-        z-index: 0;
-      }
-
-      .hero.spot-active::before {
-        opacity: 1;
-      }
-
-      .hero-content {
-        position: relative;
-        z-index: 1;
-        max-width: 900px;
-        margin: 0 auto;
-      }
-
-      /* Ambient glow that trails the cursor across the page */
-      #cursor-glow {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 420px;
-        height: 420px;
-        border-radius: 50%;
-        background: radial-gradient(
-          circle,
-          rgba(124, 58, 237, 0.16) 0%,
-          rgba(79, 70, 229, 0.08) 40%,
-          transparent 70%
-        );
-        filter: blur(18px);
-        opacity: 0;
-        pointer-events: none;
-        z-index: 2;
-        transition: opacity 0.3s ease;
-      }
-
-      #cursor-glow.active {
-        opacity: 1;
-        transition: opacity 0.3s ease, transform 0.12s ease-out;
-      }
-
-      .eyebrow {
-        text-transform: uppercase;
-        letter-spacing: 0.24em;
-        font-size: 0.8rem;
-        opacity: 0.9;
-        margin: 0;
-      }
-
-      .hero h1 {
-        font-size: clamp(2rem, 4vw, 3rem);
-        margin: 10px 0 12px;
-      }
-
-      .hero p {
-        font-size: 1.06rem;
-        max-width: 680px;
-        margin-bottom: 12px;
-      }
-
-      main {
-        position: relative;
-        z-index: 1;
-        max-width: 1160px;
-        margin: -34px auto 60px;
-        padding: 0 20px;
-      }
-
-      .card-section {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        padding: 24px;
-        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-      }
-
-      .section-heading {
-        margin-bottom: 12px;
-      }
-
-      .section-heading h2 {
-        margin: 0 0 6px;
-      }
-
-      .section-heading p {
-        margin: 0;
-        color: var(--muted);
-      }
-
-      .product-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 18px;
-      }
-
-      .product-card {
-        position: relative;
-        border: 1px solid var(--border);
-        border-radius: 18px;
-        overflow: hidden;
-        background: var(--surface);
-        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s;
-      }
-
-      /* Moving light highlight; --lx / --ly are set from JS while tilting */
-      .product-card::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        opacity: 0;
-        transition: opacity 0.25s ease;
-        background: radial-gradient(
-          260px circle at var(--lx, 50%) var(--ly, 50%),
-          rgba(255, 255, 255, 0.28),
-          rgba(124, 58, 237, 0.1) 40%,
-          transparent 70%
-        );
-      }
-
-      .product-card.is-tilting {
-        z-index: 1;
-        transition: transform 0.08s linear, box-shadow 0.25s;
-      }
-
-      .product-card.is-tilting::after {
-        opacity: 1;
-      }
-
-      .product-card:hover {
-        box-shadow: 0 15px 40px rgba(15, 23, 42, 0.1);
-      }
-
-      .product-card img {
-        width: 100%;
-        height: 190px;
-        object-fit: cover;
-        display: block;
-        background: var(--bg);
-      }
-
-      .product-body {
-        padding: 16px;
-      }
-
-      .product-title {
-        margin: 0 0 6px;
-        font-size: 1.08rem;
-      }
-
-      .product-desc {
-        margin: 0 0 10px;
-        color: var(--muted);
-        font-size: 0.95rem;
-      }
-
-      .product-meta {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 10px;
-        font-size: 0.9rem;
-      }
-
-      .price {
-        font-weight: 700;
-      }
-
-      .limited-stock-banner {
-        background: linear-gradient(135deg, var(--accent-dark) 0%, var(--violet) 100%);
-        color: white;
-        padding: 24px;
-        border-radius: 16px;
-        text-align: center;
-        margin-bottom: 24px;
-      }
-
-      .limited-stock-banner h3 {
-        margin: 0 0 8px;
-        font-size: 1.5rem;
-        font-weight: 800;
-      }
-
-      .limited-stock-banner p {
-        margin: 0 0 4px;
-        font-size: 1.1rem;
-      }
-
-      .limited-stock-banner .urgency {
-        font-weight: 700;
-        font-size: 1.3rem;
-        animation: pulse 2s infinite;
-      }
-
-      @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.7; }
-      }
-
-      .high-demand {
-        display: inline-block;
-        color: var(--accent-dark);
-        background: var(--accent-light);
-        font-weight: 700;
-        font-size: 0.78rem;
-        padding: 4px 10px;
-        border-radius: 999px;
-      }
-
-      .btn {
-        position: relative;
-        overflow: hidden;
-        border: 0;
-        border-radius: 10px;
-        padding: 10px 12px;
-        cursor: pointer;
-        font-weight: 700;
-        /* --tx / --ty: magnetic nudge (JS). --s: press scale. One transform, no conflicts. */
-        transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(var(--s, 1));
-        transition: background 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-        font-size: 1rem;
-      }
-
-      .btn:active:not(:disabled) {
-        --s: 0.97;
-      }
-
-      /* Click ripple (span is created and removed by JS) */
-      .ripple {
-        position: absolute;
-        border-radius: 50%;
-        background: currentColor;
-        pointer-events: none;
-        transform: scale(0);
-        opacity: 0;
-        animation: ripple 0.55s ease-out forwards;
-      }
-
-      @keyframes ripple {
-        from { transform: scale(0); opacity: 0.35; }
-        to { transform: scale(1); opacity: 0; }
-      }
-
-      .btn-primary {
-        width: 100%;
-        background: var(--accent);
-        color: white;
-        margin-top: 8px;
-      }
-
-      .btn-primary:hover:not(:disabled) {
-        background: var(--accent-dark);
-      }
-
-      .btn-primary:disabled {
-        background: #d1d5db;
-        color: #4b5563;
-        cursor: not-allowed;
-        opacity: 0.6;
-      }
-
-      .btn-secondary {
-        padding: 9px 16px;
-        background: var(--surface);
-        color: var(--accent);
-        border: 1px solid var(--accent);
-        border-radius: 8px;
-        text-decoration: none;
-        cursor: pointer;
-      }
-
-      .btn-secondary:hover {
-        background: var(--accent-light);
-      }
-
-      .btn-danger {
-        padding: 6px 12px;
-        border: 1px solid var(--danger);
-        background: white;
-        color: var(--danger);
-        border-radius: 6px;
-        cursor: pointer;
-        font-weight: 700;
-        font-size: 0.85rem;
-      }
-
-      .btn-danger:hover {
-        background: #fef2f2;
-      }
-
-      .btn-qty {
-        width: 32px;
-        height: 32px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: var(--surface);
-        cursor: pointer;
-        font-weight: 700;
-        padding: 0;
-      }
-
-      .btn-qty:hover {
-        background: var(--bg);
-      }
-
-      .detail-page {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        padding: 24px;
-        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-      }
-
-      .detail-grid {
-        display: grid;
-        grid-template-columns: 1fr 1.1fr;
-        gap: 32px;
-        align-items: center;
-      }
-
-      .detail-grid img {
-        width: 100%;
-        height: 360px;
-        object-fit: cover;
-        border-radius: 18px;
-        background: var(--bg);
-      }
-
-      .detail-info {
-        display: grid;
-        gap: 18px;
-      }
-
-      .detail-title {
-        margin: 0;
-        font-size: clamp(2rem, 3vw, 2.6rem);
-      }
-
-      .detail-desc {
-        margin: 0;
-        color: var(--muted);
-        font-size: 1rem;
-      }
-
-      .detail-meta {
-        display: grid;
-        gap: 8px;
-        font-size: 1rem;
-      }
-
-      .detail-meta span {
-        font-weight: 700;
-      }
-
-      .cart-page {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        padding: 24px;
-        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-      }
-
-      .cart-empty {
-        text-align: center;
-        padding: 40px 20px;
-      }
-
-      .cart-empty p {
-        color: var(--muted);
-        margin-bottom: 20px;
-      }
-
-      .cart-items {
-        margin-bottom: 24px;
-      }
-
-      .cart-item {
-        display: flex;
-        gap: 16px;
-        border-bottom: 1px solid var(--border);
-        padding: 16px 0;
-        align-items: center;
-      }
-
-      .cart-item:last-child {
-        border-bottom: none;
-      }
-
-      .cart-item-image {
-        width: 80px;
-        height: 80px;
-        object-fit: cover;
-        border-radius: 8px;
-        background: var(--bg);
-        flex-shrink: 0;
-      }
-
-      .cart-item-info {
-        flex: 1;
-      }
-
-      .cart-item-name {
-        font-weight: 700;
-        margin: 0 0 4px;
-      }
-
-      .cart-item-price {
-        color: var(--muted);
-        font-size: 0.9rem;
-        margin: 0;
-      }
-
-      .cart-item-controls {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-      }
-
-      .qty-display {
-        width: 40px;
-        text-align: center;
-        font-weight: 700;
-      }
-
-      .cart-summary {
-        background: var(--bg);
-        border-radius: 12px;
-        padding: 16px;
-        margin-bottom: 20px;
-      }
-
-      .summary-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 8px;
-      }
-
-      .summary-row.total {
-        font-weight: 700;
-        font-size: 1.2rem;
-        border-top: 1px solid var(--border);
-        padding-top: 8px;
-        margin-top: 8px;
-      }
-
-      .nav-bar {
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        margin-bottom: 20px;
-        gap: 12px;
-      }
-
-      .nav-bar .btn-back {
-        margin-right: auto;
-      }
-
-      .toast {
-        position: fixed;
-        right: 20px;
-        bottom: 20px;
-        padding: 12px 14px;
-        border-radius: 12px;
-        background: #111827;
-        color: white;
-        opacity: 0;
-        transform: translateY(8px);
-        transition: all 180ms ease;
-        pointer-events: none;
-        z-index: 1000;
-      }
-
-      .toast.show {
-        opacity: 1;
-        transform: translateY(0);
-      }
-
-      /* Page transitions: old view fades out, new view fades/slides in */
-      #page-content.page-leaving {
-        opacity: 0;
-        transform: translateY(-6px);
-        transition: opacity 0.15s ease, transform 0.15s ease;
-        pointer-events: none;
-      }
-
-      #page-content.page-enter {
-        animation: pageIn 0.2s ease-out;
-      }
-
-      @keyframes pageIn {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: none; }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        #cursor-glow,
-        .ripple {
-          display: none;
-        }
-
-        .hero::before {
-          transition: none;
-        }
-
-        .product-card,
-        .product-card.is-tilting {
-          transform: none !important;
-          transition: box-shadow 0.25s;
-        }
-
-        .btn {
-          transform: none;
-          transition: background 0.2s;
-        }
-
-        #page-content.page-leaving,
-        #page-content.page-enter {
-          animation: none;
-          transition: none;
-          transform: none;
-        }
-      }
-
-      @media (max-width: 700px) {
-        .hero {
-          padding: 56px 20px 80px;
-        }
-
-        .card-section {
-          padding: 18px;
-        }
-
-        .cart-item {
-          flex-direction: column;
-          align-items: flex-start;
-        }
-
-        .cart-item-controls {
-          width: 100%;
-          justify-content: space-between;
-        }
-
-        .detail-grid {
-          grid-template-columns: 1fr;
-        }
-
-        .nav-bar {
-          flex-wrap: wrap;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <header class="hero">
-      <div class="hero-content">
-        <p class="eyebrow">the last mousepad you'll ever need</p>
-        <h1>SurfaceArea Mousepads</h1>
-        <p>
-          Welcome to SurfaceArea Mousepads, THE online store for high-quality, affordable mousepads.
-          All mousepads are 36" in length x 24" in width. We have a wide variety of designs to choose from, so you're sure to find the perfect mousepad for your setup.
-        </p>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SurfaceArea Mousepads</title>
+<meta name="description" content="Desk-sized mousepads, 36 by 24 inches, in twelve designs. Give your life some room.">
+<meta name="theme-color" content="#ff8f63" id="theme">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect y='6' width='36' height='24' rx='4' fill='%230f6d7c'/%3E%3Crect x='14' y='14' width='9' height='8' rx='1.5' fill='%23ff8f63'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/designs/my-sailboat.svg" as="image" fetchpriority="high">
+<link rel="modulepreload" href="/products.js">
+<link rel="modulepreload" href="/surface.js">
+<script type="module" src="/app.js"></script>
+<style>
+@font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format('woff2'); font-weight: 400 800; font-stretch: 62% 125%; font-display: swap; }
+@property --room { syntax: '<color>'; inherits: true; initial-value: #ff8f63; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #0a2f39; }
+
+:root {
+  color-scheme: light;
+  --room: #ff8f63; --ink: #0a2f39; --edge: max(5vw, 20px);
+  --open: 0; --h1: 1; --c1: 1; --c2: 0; --c3: 0; --pick: 0;
+  transition: --room .7s ease, --ink .35s ease;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--room); color: var(--ink); font: 400 17px/1.5 Archivo, 'Helvetica Neue', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-weight: 800; line-height: .94; letter-spacing: -.025em; text-wrap: balance; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+button, .button { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; cursor: pointer; text-decoration: none; touch-action: manipulation; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: .6em; white-space: nowrap; min-height: 56px; padding: 0 28px; border-radius: 14px; background: var(--ink); color: var(--room); transition: transform .15s ease; }
+.button:focus-visible { outline-color: var(--ink); }
+.button:active { transform: scale(.97); }
+@media (hover: hover) { .button:hover { transform: translateY(-2px); } .button:active { transform: scale(.97); } }
+
+/* Header */
+header { position: fixed; inset: 0 0 auto; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: max(14px, env(safe-area-inset-top)) calc(var(--edge) - 12px); pointer-events: none; }
+header > * { pointer-events: auto; border-radius: 12px; min-height: 44px; display: inline-flex; align-items: center; }
+.logo { padding: 0 12px; background: var(--room); color: var(--ink); text-decoration: none; font-weight: 800; font-stretch: 125%; letter-spacing: -.02em; }
+#open-cart { padding: 0 18px; background: var(--ink); color: var(--room); }
+#open-cart:focus-visible { outline-color: var(--ink); }
+
+/* The pad stays pinned behind the story and the shop */
+.world { position: relative; --screen: max(100svh, 380px); }
+#stage { position: sticky; top: 0; height: var(--screen); margin-bottom: calc(var(--screen) * -1); overflow: hidden; pointer-events: none; }
+#surface { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+#poster {
+  position: absolute; left: 50%; top: 50%; width: min(92vw, 118svh); aspect-ratio: 3 / 2; margin-left: calc(min(92vw, 118svh) / -2); margin-top: calc(min(92vw, 118svh) / -3); max-width: none;
+  /* First scroll position; app.js continues from these exact numbers. */
+  transform: perspective(1600px) translate(20vw, 0) rotateX(.84rad) rotateZ(-.42rad) scale(1.4);
+  clip-path: inset(33.333% 37.5% round 1.2vw);
+}
+.live #surface { opacity: 1; }
+.live #poster { visibility: hidden; }
+
+/* Story */
+#story { position: relative; height: calc(var(--screen) * 2.6); }
+.copy { position: sticky; top: 0; height: var(--screen); padding: 96px var(--edge) max(36px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.copy::before { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(#0000, #000a); opacity: var(--c3); }
+.copy > * { position: relative; }
+h1 { font-size: min(8.7vw, 17svh); font-stretch: calc(62% + 63% * var(--open)); opacity: var(--h1); white-space: nowrap; }
+.foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.says { display: grid; max-width: 30em; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.4; }
+.says p { grid-area: 1 / 1; align-self: end; }
+.says p:nth-child(1) { opacity: var(--c1); }
+.says p:nth-child(2) { opacity: var(--c2); }
+.says p:nth-child(3) { opacity: var(--c3); color: #fff; font-weight: 800; font-size: clamp(32px, 4.4vw, 64px); line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
+.foot .button { flex: none; background: color-mix(in srgb, var(--room) calc(var(--c3) * 100%), var(--ink)); color: color-mix(in srgb, var(--ink) calc(var(--c3) * 100%), var(--room)); }
+
+/* Shop */
+#designs { position: relative; min-height: var(--screen); padding: 84px var(--edge) max(26px, env(safe-area-inset-bottom)); display: grid; grid-template: 1fr auto / minmax(0, 36fr) minmax(0, 64fr); gap: 20px 24px; }
+.pick { opacity: var(--pick); align-self: center; display: grid; gap: 18px; justify-items: start; }
+#name { font-size: clamp(34px, 4.3vw, 76px); font-stretch: 94%; min-height: 1.88em; display: flex; align-items: flex-end; }
+#line { font-size: clamp(17px, 1.45vw, 21px); line-height: 1.4; max-width: 24em; min-height: 2.8em; text-wrap: balance; }
+.buy { display: flex; align-items: center; gap: 22px; }
+.buy b { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#slot { touch-action: pan-y; }
+#rail { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; border: 0; margin: 0; padding: 8px 4px; position: relative; }
+#rail label { cursor: pointer; border-radius: 9px; transition: transform .2s ease; }
+#rail img { width: 100%; height: auto; border-radius: 9px; }
+#rail input { position: absolute; opacity: 0; pointer-events: none; }
+#rail label:has(:checked) { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--room), 0 0 0 6px var(--ink); }
+#rail label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 9px; }
+@media (hover: hover) { #rail label:hover { transform: translateY(-6px); } }
+
+/* Desk */
+.desk { position: relative; background: var(--ink); color: var(--room); padding: clamp(72px, 10vw, 150px) var(--edge) clamp(56px, 7vw, 100px); display: grid; gap: clamp(40px, 5vw, 72px); overflow: hidden; }
+.desk h2 { font-size: clamp(36px, 7.6vw, 124px); font-stretch: 118%; }
+.plan { position: relative; width: min(100%, 1080px); margin-inline: auto; aspect-ratio: 3 / 2; }
+.plan > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plan img { border-radius: 1.2%; box-shadow: 0 2.4vw 5vw #0006; }
+.end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 28px 48px; }
+.end p { max-width: 32em; font-size: clamp(17px, 1.45vw, 21px); line-height: 1.45; }
+.desk .button { background: var(--room); color: var(--ink); }
+.desk .button:focus-visible { outline-color: var(--room); }
+footer { background: var(--ink); color: var(--room); padding: 0 var(--edge) max(32px, env(safe-area-inset-bottom)); font-size: 15px; }
+
+/* Cart */
+#cart { position: fixed; inset: 0 0 0 auto; width: min(440px, 100%); height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #fff; color: #15181b; overscroll-behavior: contain; }
+#cart[open] { animation: slide .28s cubic-bezier(.2, .8, .2, 1); }
+#cart::backdrop { background: #0007; }
+@keyframes slide { from { transform: translateX(100%); } }
+.sheet { min-height: 100%; padding: 14px 24px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+.sheet > div:first-child { display: flex; justify-content: space-between; align-items: center; }
+.sheet h2 { font-size: 26px; }
+#close-cart { min-height: 44px; padding: 0 12px; margin-right: -12px; }
+#items { list-style: none; margin: 12px 0 auto; padding: 0; }
+#items li { display: grid; grid-template-columns: 96px 1fr auto; gap: 4px 16px; align-items: center; padding: 16px 0; }
+#items img { width: 96px; border-radius: 6px; grid-row: span 2; }
+#items b, #items span { display: block; line-height: 1.3; }
+#items span { font-variant-numeric: tabular-nums; }
+#items li > div:nth-child(2) { grid-column: 2 / -1; }
+.qty { display: flex; align-items: center; margin-left: -4px; }
+.qty button { width: 44px; height: 44px; font-size: 22px; border-radius: 10px; background: #eef0f1; }
+.qty button:disabled { opacity: .4; cursor: default; }
+.qty output { width: 40px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.remove { min-height: 44px; font-size: 15px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+#cart-empty { margin: auto 0; display: grid; gap: 22px; justify-items: start; font-size: 20px; }
+#cart-foot { position: sticky; bottom: 0; background: #fff; padding: 16px 0 0; display: grid; gap: 12px; }
+#cart-foot small { font-size: 15px; }
+#cart .button { background: #15181b; color: #fff; width: 100%; justify-content: space-between; padding: 0 22px; }
+#cart #cart-empty .button { width: auto; }
+#cart .button:disabled { opacity: .7; cursor: progress; }
+#cart-error:not(:empty) { color: #a81c0c; font-weight: 700; }
+
+@media (max-height: 520px) and (min-width: 561px) {
+  .copy { padding-top: 66px; padding-bottom: 18px; }
+  .foot .says { font-size: 16px; }
+  #designs { padding-top: 62px; padding-bottom: 14px; gap: 10px 24px; }
+  .pick { gap: 8px; }
+  #name { font-size: 32px; min-height: 0; }
+  #line { min-height: 0; }
+}
+/* Keep this query in step with `stacked` in app.js */
+@media (max-width: 1000px) and (orientation: portrait), (max-width: 560px) {
+  #poster { transform: perspective(1600px) translate(0, 4svh) rotateX(.84rad) rotateZ(-.42rad) scale(2.3); }
+  .copy { padding-top: 88px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  h1 { font-size: calc(9.6vw * (1.5 - .5 * var(--open))); }
+  .foot { flex-direction: column; align-items: stretch; }
+  #designs { grid-template: minmax(200px, 1fr) auto auto / minmax(0, 1fr); padding-top: 68px; padding-bottom: 20px; gap: 14px; }
+  #slot { order: -1; }
+  .pick { gap: 8px; align-self: end; justify-items: stretch; }
+  #name { font-size: max(36px, 7vw); min-height: 0; }
+  #line { min-height: 0; }
+  .buy { justify-content: space-between; margin-top: 6px; }
+  .buy .button { flex: 1; }
+  #rail { order: -1; display: flex; gap: 10px; overflow-x: auto; margin-inline: calc(var(--edge) * -1); padding: 14px var(--edge) 10px; scrollbar-width: none; }
+  #rail::-webkit-scrollbar { display: none; }
+  #rail label { flex: 0 0 max(76px, 13vw); }
+  .end .button { width: 100%; padding-block: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { transition: none; scroll-behavior: auto; --open: 1; --c1: 0; --c2: 1; --pick: 1; }
+  #story { height: var(--screen); }
+  #poster { transform: perspective(1600px) translate(0, 10svh) rotateX(.98rad) rotateZ(-.1rad) scale(.84); clip-path: inset(0 round 1.2vw); }
+  #cart[open] { animation: none; }
+  .button, #rail label { transition: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#top">SurfaceArea</a>
+  <button id="open-cart" aria-haspopup="dialog">Cart</button>
+</header>
+
+<main id="top">
+  <div class="world">
+    <div id="stage" aria-hidden="true">
+      <img id="poster" src="/designs/my-sailboat.svg" alt="" width="1080" height="720" fetchpriority="high">
+      <canvas id="surface"></canvas>
+    </div>
+
+    <section id="story">
+      <div class="copy">
+        <h1>Give your life<br>some room.</h1>
+        <div class="foot">
+          <div class="says">
+            <p>Everything you have made, sent and said on a computer happened under one hand. On a small mousepad, about 9 by 8 inches.</p>
+            <p>This is 36 by 24. The same hand, twelve times the room.</p>
+            <p>864 square inches, all yours.</p>
+          </div>
+          <a class="button" href="#designs">Choose your surface</a>
+        </div>
       </div>
-    </header>
-    <main id="page-content"></main>
-    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-    <div id="cursor-glow" aria-hidden="true"></div>
-
-    <script>
-      // Configuration
-      const CONFIG = {
-        STORAGE_KEY: 'mousepad-cart',
-        PRODUCTS_KEY: 'mousepad-products',
-        VERSION_KEY: 'mousepad-products-version',
-        CURRENT_VERSION: '1',
-        TOAST_DURATION: 2000,
-      };
-
-      // Default products
-      const DEFAULT_PRODUCTS = [
-        { id: 'p1', name: 'How ya doin?', price: 1.08, stock: 500, image: 'https://placehold.co/600x400/111827/ffffff?text=How%20ya%20doin%3F', description: 'Premium mousepad design' },
-        { id: 'p2', name: 'Eurotos - Pink', price: 42, stock: 10, image: 'https://placehold.co/600x400/4f46e5/ffffff?text=Eurotos%20-%20Pink', description: 'Elegant pink aesthetic' },
-        { id: 'p3', name: 'Proto \\ 130.35', price: 42, stock: 10, image: 'https://placehold.co/600x400/7c3aed/ffffff?text=Proto%20%5C%20130.35', description: 'Modern geometric pattern' },
-        { id: 'p4', name: 'Fundamentals - Polygon', price: 42, stock: 10, image: 'https://placehold.co/600x400/0f766e/ffffff?text=Fundamentals%20-%20Polygon', description: 'Clean polygon design' },
-        { id: 'p5', name: 'Satellite', price: 42, stock: 10, image: 'https://placehold.co/600x400/1d4ed8/ffffff?text=Satellite', description: 'Space-inspired theme' },
-        { id: 'p6', name: 'My Sailboat', price: 42, stock: 10, image: 'https://placehold.co/600x400/166534/ffffff?text=My%20Sailboat', description: 'Ocean-themed design' },
-        { id: 'p7', name: 'Waves', price: 42, stock: 10, image: 'https://placehold.co/600x400/9f1239/ffffff?text=Waves', description: 'Dynamic wave pattern' },
-        { id: 'p8', name: 'Polybuis', price: 42, stock: 10, image: 'https://placehold.co/600x400/334155/ffffff?text=Polybuis', description: 'Minimalist style' },
-        { id: 'p9', name: 'God of War', price: 42, stock: 10, image: 'https://placehold.co/600x400/92400e/ffffff?text=God%20of%20War', description: 'Bold intense colors' },
-        { id: 'p10', name: 'Unknown', price: 42, stock: 10, image: 'https://placehold.co/600x400/6b7280/ffffff?text=Unknown', description: 'Mystery design' },
-        { id: 'p11', name: 'Minified - Dark', price: 42, stock: 10, image: 'https://placehold.co/600x400/6b7280/ffffff?text=Minified%20-%20Dark', description: 'Dark minimalist' },
-        { id: 'p12', name: 'Nightshade - Moon', price: 42, stock: 10, image: 'https://placehold.co/600x400/6b7280/ffffff?text=Nightshade%20-%20Moon', description: 'Nighttime aesthetic' }
-      ];
-
-      // State
-      let cart = [];
-      let currentPage = 'home';
-
-      // Cart management
-      function loadCart() {
-        try {
-          cart = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY) || '[]');
-        } catch {
-          cart = [];
-        }
-      }
-
-      function saveCart() {
-        try {
-          localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(cart));
-        } catch {
-          // Storage unavailable (private browsing, quota, etc.) — cart still
-          // works for the current session via the in-memory `cart` array.
-        }
-      }
-
-      function addToCart(product) {
-        const existing = cart.find(item => item.id === product.id);
-        if (existing) {
-          existing.qty += 1;
-        } else {
-          cart.push({ ...product, qty: 1 });
-        }
-        saveCart();
-        showToast(`${product.name} added to cart`);
-      }
-
-      function removeFromCart(productId) {
-        cart = cart.filter(item => item.id !== productId);
-        saveCart();
-        renderCartPage();
-      }
-
-      function updateQuantity(productId, newQty) {
-        const item = cart.find(item => item.id === productId);
-        if (item) {
-          item.qty = Math.max(1, newQty);
-          saveCart();
-          renderCartPage();
-        }
-      }
-
-      function getCartTotal() {
-        return cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-      }
-
-      function getCartCount() {
-        return cart.reduce((sum, item) => sum + item.qty, 0);
-      }
-
-      // Product management
-      function loadProducts() {
-        const version = localStorage.getItem(CONFIG.VERSION_KEY);
-        const stored = localStorage.getItem(CONFIG.PRODUCTS_KEY);
-
-        if (version !== CONFIG.CURRENT_VERSION || !stored) {
-          try {
-            localStorage.setItem(CONFIG.VERSION_KEY, CONFIG.CURRENT_VERSION);
-            localStorage.setItem(CONFIG.PRODUCTS_KEY, JSON.stringify(DEFAULT_PRODUCTS));
-          } catch {
-            // Storage unavailable — fall through and serve defaults anyway.
-          }
-          return DEFAULT_PRODUCTS;
-        }
-
-        try {
-          return JSON.parse(stored);
-        } catch {
-          try {
-            localStorage.setItem(CONFIG.PRODUCTS_KEY, JSON.stringify(DEFAULT_PRODUCTS));
-          } catch {
-            // Storage unavailable — defaults are still returned below.
-          }
-          return DEFAULT_PRODUCTS;
-        }
-      }
-
-      // UI utilities
-      function showToast(msg) {
-        const toast = document.getElementById('toast');
-        toast.textContent = msg;
-        toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), CONFIG.TOAST_DURATION);
-      }
-
-      function getCartBadge() {
-        const count = getCartCount();
-        return count > 0 ? ` (${count})` : '';
-      }
-
-      function formatPrice(price) {
-        return price.toFixed(2);
-      }
-
-      // Render functions
-      function renderHomePage() {
-        currentPage = 'home';
-        const pageContent = document.getElementById('page-content');
-        const products = loadProducts();
-
-        pageContent.innerHTML = `
-          <div class="nav-bar">
-            <button class="btn btn-secondary" id="cart-nav-btn">🛒 Cart${getCartBadge()}</button>
-          </div>
-          <section class="limited-stock-banner" aria-label="Limited inventory notice">
-            <h3>⚡ LIMITED STOCK ALERT</h3>
-            <p>Our mousepads are flying off the shelves!</p>
-            <p class="urgency">Don't miss out — Order Now Before They're Gone! 🔥</p>
-          </section>
-          <section id="products" class="card-section" aria-labelledby="products-heading">
-            <div class="section-heading">
-              <h2 id="products-heading">Featured products</h2>
-              <p>Find a unique mousepad that fits your style.</p>
-            </div>
-            <div id="product-grid" class="product-grid"></div>
-          </section>
-        `;
-
-        const grid = document.getElementById('product-grid');
-        grid.innerHTML = products.map(product => `
-          <article class="product-card">
-            <img src="${product.image}" alt="${product.name}" loading="lazy" />
-            <div class="product-body">
-              <h3 class="product-title">${product.name}</h3>
-              <p class="product-desc">${product.description}</p>
-              <div class="product-meta">
-                <span class="price">$${formatPrice(product.price)}</span>
-              </div>
-              <div class="high-demand">🔥 In High Demand</div>
-              <button class="btn btn-primary" data-product-id="${product.id}">View product</button>
-            </div>
-          </article>
-        `).join('');
-
-        // Event delegation
-        document.getElementById('cart-nav-btn').addEventListener('click', renderCartPage);
-        grid.addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-product-id]');
-          if (btn) {
-            const product = products.find(p => p.id === btn.dataset.productId);
-            if (product) renderProductPage(product);
-          }
-        });
-      }
-
-      function renderProductPage(product) {
-        currentPage = 'product';
-        const pageContent = document.getElementById('page-content');
-
-        pageContent.innerHTML = `
-          <div class="nav-bar">
-            <button class="btn btn-secondary btn-back" id="back-home">← Back</button>
-            <button class="btn btn-secondary" id="cart-nav-btn">🛒 Cart${getCartBadge()}</button>
-          </div>
-          <section class="detail-page">
-            <div class="detail-grid">
-              <img src="${product.image}" alt="${product.name}" loading="lazy" />
-              <div class="detail-info">
-                <div>
-                  <h2 class="detail-title">${product.name}</h2>
-                  <p class="detail-desc">${product.description}</p>
-                </div>
-                <div class="detail-meta">
-                  <span>Price: $${formatPrice(product.price)}</span>
-                  <span class="high-demand">🔥 In High Demand — get it before it sells out</span>
-                </div>
-                <button class="btn btn-primary" id="add-to-cart-btn" data-product-id="${product.id}">Add to cart</button>
-              </div>
-            </div>
-          </section>
-        `;
-
-        document.getElementById('back-home').addEventListener('click', renderHomePage);
-        document.getElementById('add-to-cart-btn').addEventListener('click', () => {
-          addToCart(product);
-        });
-        document.getElementById('cart-nav-btn').addEventListener('click', renderCartPage);
-      }
-
-      function renderCartPage() {
-        currentPage = 'cart';
-        const pageContent = document.getElementById('page-content');
-
-        if (cart.length === 0) {
-          pageContent.innerHTML = `
-            <section class="cart-page">
-              <div class="nav-bar">
-                <button class="btn btn-secondary btn-back" id="back-home">← Back to shop</button>
-              </div>
-              <div class="cart-empty">
-                <h2>Your cart is empty</h2>
-                <p>Start adding mousepads to your cart!</p>
-              </div>
-            </section>
-          `;
-          document.getElementById('back-home').addEventListener('click', renderHomePage);
-          return;
-        }
-
-        const total = getCartTotal();
-
-        pageContent.innerHTML = `
-          <section class="cart-page">
-            <div class="nav-bar">
-              <button class="btn btn-secondary btn-back" id="back-home">← Back to shop</button>
-            </div>
-            <h2>Your cart</h2>
-            <div class="cart-items" id="cart-items"></div>
-            <div class="cart-summary">
-              <div class="summary-row">
-                <span>Subtotal:</span>
-                <span>$${formatPrice(total)}</span>
-              </div>
-              <div class="summary-row total">
-                <span>Total:</span>
-                <span>$${formatPrice(total)}</span>
-              </div>
-            </div>
-            <button class="btn btn-primary" id="checkout-btn">Continue to checkout</button>
-          </section>
-        `;
-
-        const cartItems = document.getElementById('cart-items');
-        cartItems.innerHTML = cart.map(item => `
-          <div class="cart-item">
-            <img src="${item.image}" alt="${item.name}" class="cart-item-image" loading="lazy" />
-            <div class="cart-item-info">
-              <h3 class="cart-item-name">${item.name}</h3>
-              <p class="cart-item-price">$${formatPrice(item.price)} each</p>
-            </div>
-            <div class="cart-item-controls">
-              <button class="btn btn-qty" data-action="decrease" data-product-id="${item.id}">−</button>
-              <span class="qty-display">${item.qty}</span>
-              <button class="btn btn-qty" data-action="increase" data-product-id="${item.id}">+</button>
-              <button class="btn btn-danger" data-product-id="${item.id}" data-action="remove">Remove</button>
-            </div>
-          </div>
-        `).join('');
-
-        // Event delegation
-        document.getElementById('back-home').addEventListener('click', renderHomePage);
-        document.getElementById('checkout-btn').addEventListener('click', handleCheckout);
-
-        cartItems.addEventListener('click', (e) => {
-          const actionBtn = e.target.closest('[data-action]');
-          if (actionBtn) {
-            const productId = actionBtn.dataset.productId;
-            const action = actionBtn.dataset.action;
-            const item = cart.find(i => i.id === productId);
-
-            if (action === 'remove') {
-              removeFromCart(productId);
-            } else if (item) {
-              const newQty = action === 'increase' ? item.qty + 1 : item.qty - 1;
-              updateQuantity(productId, newQty);
-            }
-          }
-        });
-      }
-
-      async function handleCheckout() {
-        const checkoutBtn = document.getElementById('checkout-btn');
-        const originalText = checkoutBtn.textContent;
-
-        checkoutBtn.disabled = true;
-        checkoutBtn.textContent = '⏳ Processing...';
-
-        const lineItems = cart.map(item => ({
-          name: item.name,
-          price: Math.round(item.price * 100),
-          quantity: item.qty,
-        }));
-
-        try {
-          const response = await fetch('/api/checkout', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ lineItems }),
-          });
-
-          if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.error || 'Checkout failed');
-          }
-
-          const { url } = await response.json();
-          window.location.href = url;
-        } catch (error) {
-          console.error('Checkout error:', error);
-          checkoutBtn.disabled = false;
-          checkoutBtn.textContent = originalText;
-          showToast('Checkout failed: ' + error.message);
-        }
-      }
-
-      /* =====================================================================
-         Interaction polish — visual only. Nothing below touches cart,
-         checkout/Stripe, localStorage, or product data. Pointer effects are
-         limited to real mouse input (pointerType === 'mouse'), so touch and
-         hybrid devices never get hover-only behavior, and everything is
-         disabled under prefers-reduced-motion.
-         ===================================================================== */
-
-      // 1) Page transitions: wrap the three render functions. Their bodies are
-      //    unchanged; the wrapper just fades the old view out, swaps, fades in.
-      (function setupPageTransitions() {
-        const container = document.getElementById('page-content');
-        const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const OUT_MS = 150;
-        const ENTER_CLEANUP_MS = 260;
-        let swapTimer = null;
-        let enterTimer = null;
-        let pendingJob = null;
-
-        function playEnter() {
-          clearTimeout(enterTimer);
-          container.classList.remove('page-enter');
-          void container.offsetWidth; // restart the animation if it was mid-flight
-          container.classList.add('page-enter');
-          enterTimer = setTimeout(() => container.classList.remove('page-enter'), ENTER_CLEANUP_MS);
-        }
-
-        function navigate(targetPage, render) {
-          // First paint: render immediately, just fade in.
-          if (!container.hasChildNodes()) {
-            render();
-            playEnter();
-            return;
-          }
-          if (motionQuery.matches) {
-            render();
-            return;
-          }
-          // A swap is already underway: latest request wins.
-          if (swapTimer) {
-            pendingJob = render;
-            return;
-          }
-          // Same-page refresh (quantity +/-, remove): swap instantly, no fade.
-          if (targetPage === currentPage) {
-            render();
-            return;
-          }
-
-          pendingJob = render;
-          container.classList.add('page-leaving');
-          swapTimer = setTimeout(() => {
-            swapTimer = null;
-            const job = pendingJob;
-            pendingJob = null;
-            try {
-              if (job) job();
-            } finally {
-              // Always restore visibility, even if a render throws.
-              container.classList.remove('page-leaving');
-              playEnter();
-            }
-          }, OUT_MS);
-        }
-
-        const originalHome = renderHomePage;
-        const originalProduct = renderProductPage;
-        const originalCart = renderCartPage;
-
-        renderHomePage = function (...args) {
-          navigate('home', () => originalHome(...args));
-        };
-        renderProductPage = function (...args) {
-          navigate('product', () => originalProduct(...args));
-        };
-        renderCartPage = function (...args) {
-          navigate('cart', () => originalCart(...args));
-        };
-      })();
-
-      // 2) Pointer effects: hero spotlight, ambient glow, card tilt, magnetic buttons.
-      (function setupPointerEffects() {
-        const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const glow = document.getElementById('cursor-glow');
-        const hero = document.querySelector('.hero');
-
-        const GLOW_RADIUS = 210; // half of the glow's 420px size
-        const TILT_MAX_DEG = 7;
-        const TILT_PERSPECTIVE = 900;
-        const MAGNET_RANGE = 40; // px outside the button where the pull starts
-        const MAGNET_MAX_PX = 6;
-        const MAGNET_SELECTOR = '.btn-primary:not(:disabled), .btn-secondary:not(:disabled)';
-
-        const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-
-        let latestEvent = null;
-        let frameId = 0;
-        let tiltCard = null;
-        let tiltBox = null;
-        let magnetized = new Map(); // button -> { x, y } current offset
-
-        function updateGlow(x, y) {
-          const transform = `translate3d(${x - GLOW_RADIUS}px, ${y - GLOW_RADIUS}px, 0)`;
-          if (!glow.classList.contains('active')) {
-            // First appearance: place it without easing so it doesn't fly in from a corner.
-            glow.style.transform = transform;
-            void glow.offsetWidth;
-            glow.classList.add('active');
-          } else {
-            glow.style.transform = transform;
-          }
-        }
-
-        function updateHero(x, y) {
-          const r = hero.getBoundingClientRect();
-          const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-          hero.classList.toggle('spot-active', inside);
-          if (inside) {
-            hero.style.setProperty('--mx', `${x - r.left}px`);
-            hero.style.setProperty('--my', `${y - r.top}px`);
-          }
-        }
-
-        function resetTilt() {
-          if (!tiltCard) return;
-          tiltCard.classList.remove('is-tilting');
-          tiltCard.style.transform = ''; // CSS transition eases it back to rest
-          tiltCard = null;
-          tiltBox = null;
-        }
-
-        function updateTilt(e) {
-          const card = e.target instanceof Element ? e.target.closest('.product-card') : null;
-          if (card !== tiltCard) {
-            resetTilt();
-            if (card) {
-              // Measure once on entry (before any tilt) in document coordinates, so the
-              // rotated card's own bounding box can't feed back into the calculation.
-              const r = card.getBoundingClientRect();
-              tiltBox = {
-                left: r.left + window.scrollX,
-                top: r.top + window.scrollY,
-                width: r.width,
-                height: r.height,
-              };
-              tiltCard = card;
-              card.classList.add('is-tilting');
-            }
-          }
-          if (!tiltCard || !tiltBox.width || !tiltBox.height) return;
-
-          const px = clamp((e.pageX - tiltBox.left) / tiltBox.width, 0, 1);
-          const py = clamp((e.pageY - tiltBox.top) / tiltBox.height, 0, 1);
-          const rotateX = (0.5 - py) * 2 * TILT_MAX_DEG;
-          const rotateY = (px - 0.5) * 2 * TILT_MAX_DEG;
-          tiltCard.style.transform =
-            `perspective(${TILT_PERSPECTIVE}px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
-          tiltCard.style.setProperty('--lx', `${(px * 100).toFixed(1)}%`);
-          tiltCard.style.setProperty('--ly', `${(py * 100).toFixed(1)}%`);
-        }
-
-        function resetMagnet(btn) {
-          btn.style.removeProperty('--tx');
-          btn.style.removeProperty('--ty');
-        }
-
-        function updateMagnets(x, y) {
-          const next = new Map();
-          document.querySelectorAll(MAGNET_SELECTOR).forEach((btn) => {
-            const r = btn.getBoundingClientRect();
-            if (!r.width || !r.height) return;
-            // Subtract the current nudge so the button's own movement doesn't skew the maths.
-            const prev = magnetized.get(btn) || { x: 0, y: 0 };
-            const cx = r.left - prev.x + r.width / 2;
-            const cy = r.top - prev.y + r.height / 2;
-            const outX = Math.max(Math.abs(x - cx) - r.width / 2, 0);
-            const outY = Math.max(Math.abs(y - cy) - r.height / 2, 0);
-            if (Math.hypot(outX, outY) > MAGNET_RANGE) return;
-
-            const nx = clamp((x - cx) / (r.width / 2 + MAGNET_RANGE), -1, 1);
-            const ny = clamp((y - cy) / (r.height / 2 + MAGNET_RANGE), -1, 1);
-            const offset = { x: nx * MAGNET_MAX_PX, y: ny * MAGNET_MAX_PX };
-            btn.style.setProperty('--tx', `${offset.x.toFixed(2)}px`);
-            btn.style.setProperty('--ty', `${offset.y.toFixed(2)}px`);
-            next.set(btn, offset);
-          });
-          // Anything that was pulled last frame but is out of range now snaps back (CSS transition).
-          magnetized.forEach((_, btn) => {
-            if (!next.has(btn)) resetMagnet(btn);
-          });
-          magnetized = next;
-        }
-
-        function resetAll() {
-          latestEvent = null;
-          glow.classList.remove('active');
-          hero.classList.remove('spot-active');
-          resetTilt();
-          magnetized.forEach((_, btn) => resetMagnet(btn));
-          magnetized = new Map();
-        }
-
-        function frame() {
-          frameId = 0;
-          const e = latestEvent;
-          latestEvent = null;
-          if (!e) return;
-          updateGlow(e.clientX, e.clientY);
-          updateHero(e.clientX, e.clientY);
-          updateTilt(e);
-          updateMagnets(e.clientX, e.clientY);
-        }
-
-        document.addEventListener(
-          'pointermove',
-          (e) => {
-            if (e.pointerType !== 'mouse' || motionQuery.matches) return;
-            latestEvent = e;
-            if (!frameId) frameId = requestAnimationFrame(frame);
-          },
-          { passive: true }
-        );
-
-        // Cursor left the window (no element entered): settle everything.
-        document.addEventListener('pointerout', (e) => {
-          if (e.pointerType === 'mouse' && !e.relatedTarget) resetAll();
-        });
-        window.addEventListener('blur', resetAll);
-      })();
-
-      // 3) Click ripple on every .btn (press scale lives in CSS via :active).
-      (function setupRipple() {
-        const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-        function spawn(btn, clientX, clientY, centered) {
-          const r = btn.getBoundingClientRect();
-          if (!r.width || !r.height) return; // button was already removed from the page
-          const size = Math.max(r.width, r.height) * 2;
-          const x = centered ? r.width / 2 : clientX - r.left;
-          const y = centered ? r.height / 2 : clientY - r.top;
-
-          const ripple = document.createElement('span');
-          ripple.className = 'ripple';
-          ripple.setAttribute('aria-hidden', 'true');
-          ripple.style.width = `${size}px`;
-          ripple.style.height = `${size}px`;
-          ripple.style.left = `${x - size / 2}px`;
-          ripple.style.top = `${y - size / 2}px`;
-          btn.appendChild(ripple);
-
-          const remove = () => ripple.remove();
-          ripple.addEventListener('animationend', remove, { once: true });
-          setTimeout(remove, 800); // fallback so a ripple can never linger
-        }
-
-        // Pointer press (mouse, touch, pen): ripple starts at the press point,
-        // before any click handler re-renders the page.
-        document.addEventListener('pointerdown', (e) => {
-          if (motionQuery.matches) return;
-          if (e.pointerType === 'mouse' && e.button !== 0) return;
-          const btn = e.target instanceof Element ? e.target.closest('.btn') : null;
-          if (btn && !btn.disabled) spawn(btn, e.clientX, e.clientY, false);
-        });
-
-        // Keyboard / assistive-tech activation (click with detail === 0): ripple from center.
-        document.addEventListener('click', (e) => {
-          if (e.detail !== 0 || motionQuery.matches) return;
-          const btn = e.target instanceof Element ? e.target.closest('.btn') : null;
-          if (btn && !btn.disabled) spawn(btn, 0, 0, true);
-        });
-      })();
-
-      // Initialize
-      loadCart();
-      renderHomePage();
-    </script>
-  </body>
+    </section>
+
+    <section id="designs" aria-label="Designs">
+      <div class="pick">
+        <div aria-live="polite">
+          <h2 id="name">My Sailboat</h2>
+        </div>
+        <p id="line">You always said that one day you would go. Go.</p>
+        <div class="buy"><b id="price">$42.00</b><button class="button" id="add">Add to cart</button></div>
+      </div>
+      <div id="slot"></div>
+      <fieldset id="rail" aria-label="Choose a design"></fieldset>
+    </section>
+  </div>
+
+  <section class="desk">
+    <h2>Same desk tomorrow. Different day.</h2>
+    <div class="plan">
+      <img id="desk-pad" src="/designs/my-sailboat.svg" alt="" width="1080" height="720" loading="lazy">
+      <svg viewBox="0 0 36 24" role="img" aria-label="A keyboard, a mouse and a mug drawn to scale on a 36 by 24 inch pad, with most of the pad still free">
+        <defs><pattern id="keys" x="5.5" y="12.9" width=".75" height=".94" patternUnits="userSpaceOnUse"><rect x=".05" y=".06" width=".65" height=".8" rx=".12" fill="#fff"/></pattern></defs>
+        <g transform="rotate(-2 12 15)">
+          <rect x="5.3" y="12.9" width="14.6" height="5.5" rx=".5" fill="#000" opacity=".3"/>
+          <rect x="5" y="12.4" width="14.5" height="5.4" rx=".5" fill="#c9ccd0"/><rect x="5" y="12.4" width="14.5" height="5.15" rx=".5" fill="#e6e8ea"/>
+          <rect x="5.5" y="12.9" width="13.5" height="3.76" fill="url(#keys)"/>
+          <g fill="#fff"><rect x="5.55" y="16.72" width="1.1" height=".7" rx=".12"/><rect x="6.8" y="16.72" width="1.1" height=".7" rx=".12"/><rect x="8.05" y="16.72" width="5.6" height=".7" rx=".12"/><rect x="13.8" y="16.72" width="1.1" height=".7" rx=".12"/><rect x="15.05" y="16.72" width="3.9" height=".7" rx=".12"/></g>
+        </g>
+        <g transform="rotate(8 26.5 15.5)">
+          <rect x="25.6" y="13.5" width="2.5" height="4.6" rx="1.25" fill="#000" opacity=".3"/>
+          <rect x="25.3" y="13" width="2.5" height="4.6" rx="1.25" fill="#eef0f1"/><path d="M26.55 13a1.25 1.25 0 0 1 1.25 1.25v2.1a1.25 1.25 0 0 1-1.25 1.25z" fill="#d4d7da"/><rect x="26.4" y="13.7" width=".3" height=".9" rx=".15" fill="#33383c"/>
+        </g>
+        <circle cx="31.6" cy="5.5" r="1.7" fill="#000" opacity=".3"/><rect x="32.2" y="4.35" width="1.9" height="1.5" rx=".65" fill="none" stroke="#d4d7da" stroke-width=".4" transform="rotate(-35 31.3 5)"/><circle cx="31.3" cy="5" r="1.7" fill="#f4f5f6"/><circle cx="31.3" cy="5" r="1.4" fill="#5a3320"/><path d="M30.1 4.4a1.4 1.4 0 0 1 1.9-.6" stroke="#8a5638" stroke-width=".16" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="end">
+      <p>Keyboard, mouse and coffee, drawn to scale. The rest is room to move. Every design is 36 by 24 inches.</p>
+      <button class="button" id="add-2">Add My Sailboat, $42.00</button>
+    </div>
+  </section>
+</main>
+<footer><p>SurfaceArea Mousepads. Shipping within the United States. Payment is handled by Stripe.</p></footer>
+
+<dialog id="cart" aria-labelledby="cart-title">
+  <div class="sheet">
+    <div><h2 id="cart-title">Your cart</h2><button id="close-cart" data-close>Close</button></div>
+    <ul id="items"></ul>
+    <div id="cart-empty"><p>Nothing here yet. Your desk is waiting.</p><a class="button" href="#designs" data-close>Choose a design</a></div>
+    <div id="cart-foot" hidden>
+      <p id="cart-error" role="alert"></p>
+      <button class="button" id="pay"><span id="pay-label">Check out</span><span id="total"></span></button>
+      <small>You will enter your address and card with Stripe.</small>
+    </div>
+  </div>
+</dialog>
+<noscript><p style="padding:24px">Choosing a design and checking out need JavaScript turned on.</p></noscript>
+</body>
 </html>
