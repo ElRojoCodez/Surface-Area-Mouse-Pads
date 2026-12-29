@@ -138,9 +138,8 @@ $('pay').onclick = async () => {
     const res = await fetch('/api/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        lineItems: cart.map(({ id, qty }) => ({ name: byId(id).name, price: Math.round(byId(id).price * 100), quantity: qty })),
-      }),
+      // The server sets the prices; it only needs to know what and how many.
+      body: JSON.stringify({ items: cart.map(({ id, qty }) => ({ id, quantity: qty })) }),
     });
     const data = await res.json();
     if (!res.ok || !data.url) throw new Error(data.error || `Checkout returned ${res.status}`);

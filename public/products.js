@@ -1,4 +1,5 @@
-// The catalogue. To use a real photo or print file, change `image` (3:2 ratio).
+// The catalogue, used by both the page and api/checkout.js, which charges these prices.
+// To use a real photo or print file, change `image` (3:2 ratio).
 // `room` is the page colour behind the pad and `ink` is the text on top of it.
 export const PRODUCTS = [
   { id: 'p1', name: 'How ya doin?', price: 1.08, stock: 500, image: '/designs/how-ya-doin.svg', room: '#ffb81c', ink: '#201a12', line: 'Someone should ask you that every morning.' },
