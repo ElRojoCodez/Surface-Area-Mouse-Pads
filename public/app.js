@@ -12,7 +12,9 @@ const stacked = matchMedia('(max-width: 1000px) and (orientation: portrait), (ma
 /* ---------- Choosing a design ---------- */
 
 const rail = $('rail');
-let current = byId('p6');
+const linkedDesign = () => PRODUCTS.find((p) => `#${slug(p)}` === location.hash);
+// A link to a design opens on that design; any other visit opens on a random one.
+let current = linkedDesign() || PRODUCTS[Math.floor(Math.random() * PRODUCTS.length)];
 
 rail.innerHTML = PRODUCTS.map((p) => `
   <label title="${p.name}">
@@ -30,6 +32,10 @@ function showDetails(p) {
   $('desk-pad').src = p.image;
   $('add-2').textContent = `Add ${p.name}, ${money(p.price)}`;
 }
+
+// Before anything measures the page, so the first paint is already this design.
+showDetails(current);
+$('poster').src = current.image;
 
 // Brings a thumbnail into view inside the rail only; never moves the page.
 function reveal(thumb, behavior) {
@@ -351,7 +357,7 @@ renderCart();
 
 function openLink() {
   if (location.hash === '#cart') { history.replaceState(null, '', '/'); return openCart(); }
-  const linked = PRODUCTS.find((p) => `#${slug(p)}` === location.hash);
+  const linked = linkedDesign();
   if (!linked) return;
   select(linked, { remember: false });
   $('designs').scrollIntoView({ behavior: 'instant' });
