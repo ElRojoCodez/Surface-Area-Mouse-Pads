@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#ff8f63" id="theme">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect y='6' width='36' height='24' rx='4' fill='%230f6d7c'/%3E%3Crect x='14' y='14' width='9' height='8' rx='1.5' fill='%23ff8f63'/%3E%3C/svg%3E">
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/designs/my-sailboat.svg" as="image" fetchpriority="high">
 <link rel="modulepreload" href="/products.js">
 <link rel="modulepreload" href="/surface.js">
-<script type="module" src="/app.js"></script>
+<!-- app.js picks the opening design, so hold the first paint for it -->
+<script type="module" blocking="render" src="/app.js"></script>
 <style>
 @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format('woff2'); font-weight: 400 800; font-stretch: 62% 125%; font-display: swap; }
 @property --room { syntax: '<color>'; inherits: true; initial-value: #ff8f63; }
@@ -172,7 +172,7 @@ footer { background: var(--ink); color: var(--room); padding: 0 var(--edge) max(
 <main id="top">
   <div class="world">
     <div id="stage" aria-hidden="true">
-      <img id="poster" src="/designs/my-sailboat.svg" alt="" width="1080" height="720" fetchpriority="high">
+      <img id="poster" alt="" width="1080" height="720" fetchpriority="high">
       <canvas id="surface"></canvas>
     </div>
 
@@ -193,10 +193,10 @@ footer { background: var(--ink); color: var(--room); padding: 0 var(--edge) max(
     <section id="designs" aria-label="Designs">
       <div class="pick">
         <div aria-live="polite">
-          <h2 id="name">My Sailboat</h2>
+          <h2 id="name"></h2>
         </div>
-        <p id="line">You always said that one day you would go. Go.</p>
-        <div class="buy"><b id="price">$42.00</b><button class="button" id="add">Add to cart</button></div>
+        <p id="line"></p>
+        <div class="buy"><b id="price"></b><button class="button" id="add">Add to cart</button></div>
       </div>
       <div id="slot"></div>
       <fieldset id="rail" aria-label="Choose a design"></fieldset>
@@ -206,7 +206,7 @@ footer { background: var(--ink); color: var(--room); padding: 0 var(--edge) max(
   <section class="desk">
     <h2>Same desk tomorrow. Different day.</h2>
     <div class="plan">
-      <img id="desk-pad" src="/designs/my-sailboat.svg" alt="" width="1080" height="720" loading="lazy">
+      <img id="desk-pad" alt="" width="1080" height="720" loading="lazy">
       <svg viewBox="0 0 36 24" role="img" aria-label="A keyboard, a mouse and a mug drawn to scale on a 36 by 24 inch pad, with most of the pad still free">
         <defs><pattern id="keys" x="5.5" y="12.9" width=".75" height=".94" patternUnits="userSpaceOnUse"><rect x=".05" y=".06" width=".65" height=".8" rx=".12" fill="#fff"/></pattern></defs>
         <g transform="rotate(-2 12 15)">
@@ -224,7 +224,7 @@ footer { background: var(--ink); color: var(--room); padding: 0 var(--edge) max(
     </div>
     <div class="end">
       <p>Keyboard, mouse and coffee, drawn to scale. The rest is room to move. Every design is 36 by 24 inches.</p>
-      <button class="button" id="add-2">Add My Sailboat, $42.00</button>
+      <button class="button" id="add-2">Add to cart</button>
     </div>
   </section>
 </main>
